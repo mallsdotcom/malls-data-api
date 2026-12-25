@@ -1,0 +1,66 @@
+# Malls.com Data API
+
+Store addresses, shopping mall tenants, mall profiles and store closures as JSON.
+
+> **Beta, in development.** This repository describes the planned first version. The address `api.malls.com` does not answer yet, and details can still change. Pilot keys are issued on request: [request access](https://www.malls.com/databases/#api-request).
+
+**Documentation:** https://www.malls.com/api/
+
+## What you can ask
+
+- all stores of a brand in a country, state or city
+- all tenants of a shopping center, with floor and phone where held
+- stores within a radius of a point, the closest first
+- the profile of a center: address, type, class, GLA, operator, owner, hours
+- store closures, checked against a second source, with dates
+
+## Example
+
+```bash
+# the id of a brand, free
+curl -H "Authorization: Bearer $MALLS_KEY" \
+  "https://api.malls.com/v1/brands?q=levis"
+
+# its stores in Texas, one credit per store
+curl -H "Authorization: Bearer $MALLS_KEY" \
+  "https://api.malls.com/v1/stores?country=US&state=TX&brand_id=BRAND_ID"
+```
+
+```json
+{
+  "store_id": "st_9QX4TB7K2M9Q",
+  "brand": { "brand_id": "br_7K2M9QX4T8WD", "name": "Example Brand" },
+  "category": "Fashion",
+  "mall": { "mall_id": "ml_4T8XWD9QX4TB", "name": "Example Galleria", "city": "Houston", "state": "TX", "country": "US" },
+  "address": { "line": "100 Example Rd", "city": "Houston", "state": "TX", "postal_code": "77000", "country": "US", "precision": "mall" },
+  "location": { "lat": 29.7, "lng": -95.4, "precision": "mall" },
+  "position_in_mall": { "level": "Level 2", "zone": null, "unit": null, "near": "Example Department Store" },
+  "status": "open",
+  "last_confirmed": "2026-12-22"
+}
+```
+
+The store is invented and some fields are left out. All fields are in [`openapi.json`](openapi.json).
+
+## Methods
+
+| Method | Answer | Credits |
+| --- | --- | --- |
+| `GET /stores` | Stores by brand, mall, state, city or distance | 1 per store |
+| `GET /stores/{store_id}` | One store | 1 |
+| `GET /malls` | Search for a mall and its id | Free |
+| `GET /malls/{mall_id}` | Mall profile | 5 |
+| `GET /brands` | Search for a brand and its id | Free |
+| `GET /changes` | Store closures with dates | 1 per closure |
+| `GET /usage` | Balance and limits of the key | Free |
+
+## Files
+
+- [`openapi.json`](openapi.json): OpenAPI 3.1, a copy of https://www.malls.com/api/openapi.json
+- [`apis.json`](apis.json): the index that API directories read
+
+## Use of the data
+
+Prepaid credits, no subscription. Storage is allowed while the agreement is active. Resale and public redistribution need a written license. This repository holds the description of the API, not the data.
+
+Questions: sales@malls.com

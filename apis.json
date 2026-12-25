@@ -1,0 +1,49 @@
+{
+  "aid": "malls.com",
+  "name": "Malls.com",
+  "description": "Retail intelligence platform: shopping malls, outlet centers, their stores and the brands behind them. The Data API returns store addresses, mall tenants, mall profiles and store closures as JSON.",
+  "url": "https://www.malls.com/apis.json",
+  "image": "https://www.malls.com/wp-content/uploads/2024/08/malls_com_logo_grotx_400.png",
+  "created": "2026-12-25",
+  "modified": "2026-12-25",
+  "specificationVersion": "0.26",
+  "type": "Index",
+  "kind": "company",
+  "tags": ["Retail", "Shopping malls", "Store locations", "Points of interest", "Location data", "Commercial real estate"],
+  "accessModel": {
+    "pricing": "paid",
+    "onboarding": "approval",
+    "public": false,
+    "label": "Beta, in development. Pilot keys on request, prepaid credits"
+  },
+  "deliveryModel": { "model": "saas", "open_source": false, "commercial": true },
+  "apis": [
+    {
+      "aid": "malls.com:data-api",
+      "name": "Malls.com Data API",
+      "description": "Beta, in development: the address does not answer yet. Stores by brand, mall, country, state, city or distance from a point, with address, coordinates, category and the date of the last confirmation. Mall profiles with type, class, GLA, operator and owner. Store closures with dates.",
+      "humanURL": "https://www.malls.com/api/",
+      "baseURL": "https://api.malls.com/v1",
+      "version": "1.0.0-beta.1",
+      "tags": ["Store locations", "Store locator", "Shopping malls", "Mall tenants", "Retail", "Store closures", "Location data"],
+      "properties": [
+        { "type": "OpenAPI", "mediaType": "application/json", "url": "https://www.malls.com/api/openapi.json" },
+        { "type": "Documentation", "url": "https://www.malls.com/api/" },
+        { "type": "Quickstart", "url": "https://www.malls.com/api/#quick-start" },
+        { "type": "Authentication", "url": "https://www.malls.com/api/#quick-start" },
+        { "type": "RateLimits", "url": "https://www.malls.com/api/#credits" },
+        { "type": "Pricing", "url": "https://www.malls.com/api/#credits" },
+        { "type": "ErrorCodes", "url": "https://www.malls.com/api/#errors" },
+        { "type": "SignUp", "url": "https://www.malls.com/databases/#api-request" }
+      ],
+      "contact": [{ "FN": "Malls.com", "email": "sales@malls.com", "url": "https://www.malls.com/api/" }]
+    }
+  ],
+  "common": [
+    { "type": "Website", "url": "https://www.malls.com/" },
+    { "type": "LLMsTxt", "url": "https://www.malls.com/llms.txt" },
+    { "type": "TermsOfService", "url": "https://www.malls.com/terms-of-use/" },
+    { "type": "PrivacyPolicy", "url": "https://www.malls.com/privacy-policy/" }
+  ],
+  "maintainers": [{ "FN": "Malls.com", "email": "sales@malls.com", "url": "https://www.malls.com/" }]
+}

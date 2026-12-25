@@ -1,0 +1,1505 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Malls.com Data API",
+  "version": "1.0.0-beta.1",
+  "summary": "Retail store addresses, mall tenants and store closures.",
+  "description": "**Status: beta, in development.** The methods below are the planned first version and can still change. The address `api.malls.com` does not answer yet. Pilot keys are issued on request: https://www.malls.com/api/#access\n\nThe API answers one main question: where does a brand have a store, and is that store still open. Mall profiles come with it as context.\n\n**What you can ask**\n- all stores of a brand in a country, state or city;\n- all tenants of a shopping center;\n- stores near a point, the closest first;\n- the profile of a center: address, type, class, GLA, operator, owner, hours;\n- store closures checked against a second source, with dates.\n\n**Coverage.** Stores inside shopping centers, confirmed within the last 90 days. Countries are switched on per key, after a check of what is held for the brands and places you need. Every query shows its number of records in `total_estimate`.\n\n**Prepaid credits.** You top up a balance and pay for the records you receive. No subscription and no one-time license fee. One store or closure costs one credit, a mall profile five. Brand and mall search, usage, empty answers and errors cost nothing. The same request on the same `snapshot_date` is charged once.\n\n**Limits.** 60 requests a minute, 100 records a page. A request for a whole country needs one more filter.\n\n**Use of the data.** Storage is allowed while the agreement is active. Resale and public redistribution need a written license.",
+  "contact": {
+   "name": "Malls.com",
+   "url": "https://www.malls.com/api/",
+   "email": "sales@malls.com"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://api.malls.com/v1",
+   "description": "Planned address, not live yet"
+  }
+ ],
+ "security": [
+  {
+   "apiKey": []
+  }
+ ],
+ "tags": [
+  {
+   "name": "Stores",
+   "description": "Where a brand trades, and which stores a center holds."
+  },
+  {
+   "name": "Malls",
+   "description": "Search for a center and read its profile."
+  },
+  {
+   "name": "Brands",
+   "description": "Turn a brand name into an id."
+  },
+  {
+   "name": "Changes",
+   "description": "Store closures, checked against a second source."
+  },
+  {
+   "name": "Account",
+   "description": "Balance and limits of a key."
+  }
+ ],
+ "paths": {
+  "/stores": {
+   "get": {
+    "tags": [
+     "Stores"
+    ],
+    "operationId": "listStores",
+    "summary": "Find stores by brand, mall, city, state or distance",
+    "description": "Send `country` and at least one of: `brand_id`, `mall_id`, `state`, `city`,\nor `lat` + `lng` + `radius_km`.\nA full tenant list of a mall is `?country=GB&mall_id=...`.\nResults are sorted by `store_id`, or by distance when a point is given.\n",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Country"
+     },
+     {
+      "name": "brand_id",
+      "in": "query",
+      "description": "Up to 20 ids, comma separated. Resolve names with `/brands`.",
+      "schema": {
+       "type": "string"
+      },
+      "example": "br_7K2M9QX4T8WD"
+     },
+     {
+      "name": "mall_id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "example": "ml_4T8XWD9QX4TB",
+      "description": "Id from `/malls`."
+     },
+     {
+      "$ref": "#/components/parameters/State"
+     },
+     {
+      "$ref": "#/components/parameters/City"
+     },
+     {
+      "$ref": "#/components/parameters/Lat"
+     },
+     {
+      "$ref": "#/components/parameters/Lng"
+     },
+     {
+      "$ref": "#/components/parameters/RadiusKm"
+     },
+     {
+      "name": "location_type",
+      "in": "query",
+      "description": "Only `mall`: stores inside shopping centers.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "mall"
+       ],
+       "default": "mall"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "open",
+        "closed",
+        "any"
+       ],
+       "default": "open"
+      },
+      "description": "Open stores, closed stores or both."
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "example": "Fashion",
+      "description": "Category of the store, as in the field `category`."
+     },
+     {
+      "name": "updated_since",
+      "in": "query",
+      "description": "Only records whose content changed on or after this date. Use it for a regular sync, with `status=any` to\nget closures too. A new `last_confirmed` date alone is not a change.\n",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      },
+      "example": "2026-12-01"
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "A page of stores",
+      "headers": {
+       "X-Credits-Charged": {
+        "$ref": "#/components/headers/CreditsCharged"
+       },
+       "X-Credits-Remaining": {
+        "$ref": "#/components/headers/CreditsRemaining"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page",
+          "snapshot_date"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Store"
+           }
+          },
+          "page": {
+           "$ref": "#/components/schemas/Page"
+          },
+          "snapshot_date": {
+           "$ref": "#/components/schemas/SnapshotDate"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "402": {
+      "$ref": "#/components/responses/OutOfCredits"
+     },
+     "403": {
+      "$ref": "#/components/responses/NotEnabled"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   }
+  },
+  "/stores/{store_id}": {
+   "get": {
+    "tags": [
+     "Stores"
+    ],
+    "operationId": "getStore",
+    "summary": "One store",
+    "description": "The same record as in `/stores`. An id that is no longer in the data answers 404.",
+    "parameters": [
+     {
+      "name": "store_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Id from `/stores`."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The store",
+      "headers": {
+       "X-Credits-Charged": {
+        "$ref": "#/components/headers/CreditsCharged"
+       },
+       "X-Credits-Remaining": {
+        "$ref": "#/components/headers/CreditsRemaining"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Store"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "402": {
+      "$ref": "#/components/responses/OutOfCredits"
+     },
+     "403": {
+      "$ref": "#/components/responses/NotEnabled"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   }
+  },
+  "/malls": {
+   "get": {
+    "tags": [
+     "Malls"
+    ],
+    "operationId": "searchMalls",
+    "summary": "Find a mall and its id",
+    "description": "Returns id, name and place only.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Country"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "description": "Name or part of it, 3 characters or more.",
+      "schema": {
+       "type": "string",
+       "minLength": 3
+      },
+      "example": "galleria"
+     },
+     {
+      "$ref": "#/components/parameters/State"
+     },
+     {
+      "$ref": "#/components/parameters/City"
+     },
+     {
+      "$ref": "#/components/parameters/Lat"
+     },
+     {
+      "$ref": "#/components/parameters/Lng"
+     },
+     {
+      "$ref": "#/components/parameters/RadiusKm"
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "A page of malls",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/MallRef"
+           }
+          },
+          "page": {
+           "$ref": "#/components/schemas/Page"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/NotEnabled"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   }
+  },
+  "/malls/{mall_id}": {
+   "get": {
+    "tags": [
+     "Malls"
+    ],
+    "operationId": "getMall",
+    "summary": "Mall profile",
+    "parameters": [
+     {
+      "name": "mall_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Id from `/malls`."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The mall",
+      "headers": {
+       "X-Credits-Charged": {
+        "$ref": "#/components/headers/CreditsCharged"
+       },
+       "X-Credits-Remaining": {
+        "$ref": "#/components/headers/CreditsRemaining"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Mall"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "402": {
+      "$ref": "#/components/responses/OutOfCredits"
+     },
+     "403": {
+      "$ref": "#/components/responses/NotEnabled"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    },
+    "description": "Address, type, class, GLA, operator, owner, hours and the number of open stores. A field that is not known is null."
+   }
+  },
+  "/brands": {
+   "get": {
+    "tags": [
+     "Brands"
+    ],
+    "operationId": "searchBrands",
+    "summary": "Resolve a brand name to an id",
+    "description": "Spelling variants resolve to one brand. Chains of different countries that share a name stay separate.",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 2
+      },
+      "example": "levis",
+      "description": "Brand name or part of it, 2 characters or more. Spelling variants are understood."
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Matching brands, best match first",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Brand"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   }
+  },
+  "/changes": {
+   "get": {
+    "tags": [
+     "Changes"
+    ],
+    "operationId": "listChanges",
+    "summary": "Store closures with dates",
+    "description": "Only closures checked against a second source. A new store appears in `/stores?updated_since=`. Its `first_recorded` date is not an opening date.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Country"
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": true,
+      "description": "Detection date from, up to 12 months back.",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      },
+      "example": "2026-12-01"
+     },
+     {
+      "name": "brand_id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Id from `/brands`."
+     },
+     {
+      "name": "mall_id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Id from `/malls`."
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "A page of closures",
+      "headers": {
+       "X-Credits-Charged": {
+        "$ref": "#/components/headers/CreditsCharged"
+       },
+       "X-Credits-Remaining": {
+        "$ref": "#/components/headers/CreditsRemaining"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page",
+          "snapshot_date"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Change"
+           }
+          },
+          "page": {
+           "$ref": "#/components/schemas/Page"
+          },
+          "snapshot_date": {
+           "$ref": "#/components/schemas/SnapshotDate"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "402": {
+      "$ref": "#/components/responses/OutOfCredits"
+     },
+     "403": {
+      "$ref": "#/components/responses/NotEnabled"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   }
+  },
+  "/usage": {
+   "get": {
+    "tags": [
+     "Account"
+    ],
+    "operationId": "getUsage",
+    "summary": "Balance and limits of the key",
+    "description": "Credits left, credits used in this month, the next expiry date, limits and countries of the key.",
+    "responses": {
+     "200": {
+      "description": "Balance, and usage of the current month",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Usage"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "apiKey": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Send `Authorization: Bearer YOUR_KEY`. For servers only: do not ship a key in a web page or an app."
+   }
+  },
+  "parameters": {
+   "Country": {
+    "name": "country",
+    "in": "query",
+    "required": true,
+    "description": "ISO 3166-1 alpha-2. A country that is not switched on for the key answers 403 `country_not_enabled`.",
+    "schema": {
+     "type": "string",
+     "pattern": "^[A-Z]{2}$"
+    },
+    "example": "US"
+   },
+   "State": {
+    "name": "state",
+    "in": "query",
+    "description": "State, province or region. Two-letter code in the United States and Canada.",
+    "schema": {
+     "type": "string"
+    },
+    "example": "TX"
+   },
+   "City": {
+    "name": "city",
+    "in": "query",
+    "description": "Municipality. Needs `state` in the United States and Canada, where city names repeat.",
+    "schema": {
+     "type": "string"
+    },
+    "example": "Houston"
+   },
+   "Lat": {
+    "name": "lat",
+    "in": "query",
+    "schema": {
+     "type": "number",
+     "minimum": -90,
+     "maximum": 90
+    },
+    "description": "Latitude of the point. Send it with `lng`.",
+    "example": 29.74
+   },
+   "Lng": {
+    "name": "lng",
+    "in": "query",
+    "schema": {
+     "type": "number",
+     "minimum": -180,
+     "maximum": 180
+    },
+    "description": "Longitude of the point.",
+    "example": -95.46
+   },
+   "RadiusKm": {
+    "name": "radius_km",
+    "in": "query",
+    "schema": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 50,
+     "default": 10
+    },
+    "description": "Radius around the point in kilometers."
+   },
+   "Limit": {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 50
+    },
+    "description": "Records per page."
+   },
+   "Cursor": {
+    "name": "cursor",
+    "in": "query",
+    "description": "Value of `page.next_cursor` from the previous answer. Valid for 24 hours.",
+    "schema": {
+     "type": "string"
+    }
+   }
+  },
+  "headers": {
+   "CreditsCharged": {
+    "description": "Credits taken for this answer.",
+    "schema": {
+     "type": "integer"
+    }
+   },
+   "CreditsRemaining": {
+    "description": "Credits left on the balance.",
+    "schema": {
+     "type": "integer"
+    }
+   }
+  },
+  "responses": {
+   "BadRequest": {
+    "description": "A filter is missing or wrong",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      },
+      "example": {
+       "error": {
+        "code": "filter_required",
+        "message": "Add brand_id, mall_id, state, city or a point with radius_km."
+       }
+      }
+     }
+    }
+   },
+   "Unauthorized": {
+    "description": "The key is missing, wrong or switched off",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "OutOfCredits": {
+    "description": "The balance is empty. Top it up to go on",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "NotEnabled": {
+    "description": "The key has no access to this country or beta method",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "NotFound": {
+    "description": "No such id",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Unavailable": {
+    "description": "The API is paused (`paused`) or a part of it failed (`unavailable`). Nothing was charged. Try again after `Retry-After`",
+    "headers": {
+     "Retry-After": {
+      "schema": {
+       "type": "integer"
+      }
+     }
+    },
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "RateLimited": {
+    "description": "Too many requests (`rate_limited`), or the monthly safety limit is reached (`monthly_limit`). Wait for the seconds in `Retry-After`",
+    "headers": {
+     "Retry-After": {
+      "schema": {
+       "type": "integer"
+      }
+     }
+    },
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "SnapshotDate": {
+    "type": "string",
+    "format": "date",
+    "description": "Date of the nightly snapshot the answer was read from."
+   },
+   "Page": {
+    "type": "object",
+    "required": [
+     "next_cursor"
+    ],
+    "properties": {
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "total_estimate": {
+      "type": "integer",
+      "description": "Approximate number of records for this query."
+     }
+    }
+   },
+   "Address": {
+    "type": "object",
+    "properties": {
+     "line": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "city": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "postal_code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "country": {
+      "type": "string"
+     },
+     "precision": {
+      "type": "string",
+      "enum": [
+       "store",
+       "mall",
+       "nearby_store"
+      ],
+      "description": "`store`: the brand publishes this address for this store. `mall`: the address of the center it trades in.\n`nearby_store`: published by another store in the same center. `line` is null when only the city is known.\n"
+     }
+    }
+   },
+   "Point": {
+    "type": "object",
+    "required": [
+     "lat",
+     "lng",
+     "precision"
+    ],
+    "properties": {
+     "lat": {
+      "type": "number",
+      "description": "Latitude, WGS 84."
+     },
+     "lng": {
+      "type": "number",
+      "description": "Longitude, WGS 84."
+     },
+     "precision": {
+      "type": "string",
+      "enum": [
+       "mall",
+       "nearby_store"
+      ],
+      "description": "The point is that of the center, not of the store."
+     }
+    }
+   },
+   "BrandRef": {
+    "type": "object",
+    "required": [
+     "brand_id",
+     "name"
+    ],
+    "properties": {
+     "brand_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    }
+   },
+   "MallRef": {
+    "type": "object",
+    "required": [
+     "mall_id",
+     "name"
+    ],
+    "properties": {
+     "mall_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "city": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "country": {
+      "type": "string"
+     }
+    }
+   },
+   "PositionInMall": {
+    "type": "object",
+    "description": "Where to find the store inside the center. Any part can be null.",
+    "properties": {
+     "level": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "zone": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "unit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "near": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "A neighboring store or entrance."
+     }
+    }
+   },
+   "Hours": {
+    "type": "object",
+    "description": "Regular hours by weekday, local time. A closed day is an empty list.",
+    "additionalProperties": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "opens": {
+        "type": "string",
+        "example": "10:00"
+       },
+       "closes": {
+        "type": "string",
+        "example": "21:00"
+       }
+      }
+     }
+    }
+   },
+   "Store": {
+    "type": "object",
+    "required": [
+     "store_id",
+     "brand",
+     "location_type",
+     "status",
+     "address",
+     "first_recorded",
+     "last_confirmed",
+     "source_type"
+    ],
+    "properties": {
+     "store_id": {
+      "type": "string",
+      "description": "Stable and never reused."
+     },
+     "brand": {
+      "$ref": "#/components/schemas/BrandRef"
+     },
+     "display_name": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Name on the store when it differs from the brand."
+     },
+     "category": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "For example Fashion, Beauty or F&B."
+     },
+     "format": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "For example regular, outlet, kiosk or shop_in_shop."
+     },
+     "location_type": {
+      "type": "string",
+      "enum": [
+       "mall"
+      ],
+      "description": "`mall`: the store is inside a shopping center."
+     },
+     "mall": {
+      "$ref": "#/components/schemas/MallRef"
+     },
+     "address": {
+      "$ref": "#/components/schemas/Address"
+     },
+     "location": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/Point"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "position_in_mall": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/PositionInMall"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "phone": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "E.164 where it can be parsed."
+     },
+     "hours": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/Hours"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "closed"
+      ],
+      "description": "A closed store stays in the data with its reason."
+     },
+     "closed_reason": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "store_closed",
+       "mall_closed",
+       "relocated",
+       "rebranded",
+       null
+      ],
+      "description": "Why the store closed. Null for an open store."
+     },
+     "first_recorded": {
+      "type": "string",
+      "format": "date",
+      "description": "First day in our records. Not an opening date."
+     },
+     "last_confirmed": {
+      "type": "string",
+      "format": "date",
+      "description": "The last day the store was confirmed."
+     },
+     "source_type": {
+      "type": "string",
+      "enum": [
+       "mall_operator",
+       "brand"
+      ],
+      "description": "Who confirmed the store: the center or the brand. More values can be added."
+     }
+    },
+    "example": {
+     "store_id": "st_9QX4TB7K2M9Q",
+     "brand": {
+      "brand_id": "br_7K2M9QX4T8WD",
+      "name": "Example Brand"
+     },
+     "display_name": null,
+     "category": "Fashion",
+     "format": "regular",
+     "location_type": "mall",
+     "mall": {
+      "mall_id": "ml_4T8XWD9QX4TB",
+      "name": "Example Galleria",
+      "city": "Houston",
+      "state": "TX",
+      "country": "US"
+     },
+     "address": {
+      "line": "100 Example Rd",
+      "city": "Houston",
+      "state": "TX",
+      "postal_code": "77000",
+      "country": "US",
+      "precision": "mall"
+     },
+     "location": {
+      "lat": 29.7,
+      "lng": -95.4,
+      "precision": "mall"
+     },
+     "position_in_mall": {
+      "level": "Level 2",
+      "zone": null,
+      "unit": null,
+      "near": "Example Department Store"
+     },
+     "phone": "+17135550100",
+     "hours": null,
+     "status": "open",
+     "closed_reason": null,
+     "first_recorded": "2026-10-24",
+     "last_confirmed": "2026-12-22",
+     "source_type": "mall_operator"
+    }
+   },
+   "Mall": {
+    "type": "object",
+    "required": [
+     "mall_id",
+     "name",
+     "status"
+    ],
+    "properties": {
+     "mall_id": {
+      "type": "string",
+      "description": "Stable and never reused."
+     },
+     "name": {
+      "type": "string",
+      "description": "Name of the center."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "closed"
+      ],
+      "description": "Whether the center is open."
+     },
+     "address": {
+      "$ref": "#/components/schemas/Address"
+     },
+     "location": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/Point"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "example": "Super-Regional Mall",
+      "description": "Format of the center."
+     },
+     "class": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "example": "A+",
+      "description": "Class of the center, for example A+."
+     },
+     "gla_sqft": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Gross leasable area in square feet."
+     },
+     "opening_year": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Year of the first opening."
+     },
+     "operator": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Company that manages the center."
+     },
+     "owner": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Company that owns the center."
+     },
+     "website": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uri",
+      "description": "Official website."
+     },
+     "phone": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Public phone of the center."
+     },
+     "hours": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/Hours"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "open_stores": {
+      "type": "integer",
+      "description": "Number of open stores we hold for the center."
+     },
+     "last_confirmed": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date",
+      "description": "The last day a store of the center was confirmed."
+     }
+    }
+   },
+   "Brand": {
+    "type": "object",
+    "required": [
+     "brand_id",
+     "name"
+    ],
+    "properties": {
+     "brand_id": {
+      "type": "string",
+      "description": "Stable and never reused."
+     },
+     "name": {
+      "type": "string",
+      "description": "Name of the brand."
+     },
+     "category": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Main category."
+     },
+     "website": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uri",
+      "description": "Official website."
+     },
+     "country_origin": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Country of origin, ISO 3166-1 alpha-2."
+     }
+    }
+   },
+   "Change": {
+    "type": "object",
+    "required": [
+     "change_id",
+     "type",
+     "store_id",
+     "brand",
+     "last_listed",
+     "first_missing",
+     "reason"
+    ],
+    "properties": {
+     "change_id": {
+      "type": "string",
+      "description": "Stable and never reused."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "closure"
+      ],
+      "description": "More values will be added. Ignore values you do not know."
+     },
+     "store_id": {
+      "type": "string",
+      "description": "The store that closed."
+     },
+     "brand": {
+      "$ref": "#/components/schemas/BrandRef"
+     },
+     "mall": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/MallRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "last_listed": {
+      "type": "string",
+      "format": "date",
+      "description": "The last day the store was confirmed."
+     },
+     "first_missing": {
+      "type": "string",
+      "format": "date",
+      "description": "First day it was missing."
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "store_closed",
+       "mall_closed",
+       "relocated",
+       "rebranded"
+      ],
+      "description": "Why the store closed."
+     }
+    }
+   },
+   "Usage": {
+    "type": "object",
+    "properties": {
+     "month": {
+      "type": "string",
+      "example": "2027-01",
+      "description": "Calendar month, UTC."
+     },
+     "credits_balance": {
+      "type": "integer",
+      "description": "Prepaid credits left. They do not reset with the month."
+     },
+     "credits_expire_next": {
+      "description": "The next credits to expire and the date. Null with an empty balance.",
+      "oneOf": [
+       {
+        "type": "object",
+        "required": [
+         "date",
+         "credits"
+        ],
+        "properties": {
+         "date": {
+          "type": "string",
+          "format": "date"
+         },
+         "credits": {
+          "type": "integer"
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "credits_used": {
+      "type": "integer",
+      "description": "Credits used in this month."
+     },
+     "monthly_limit": {
+      "type": "integer",
+      "description": "Safety limit of the key."
+     },
+     "requests_per_minute": {
+      "type": "integer",
+      "description": "Requests a minute for this key."
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Countries switched on for this key."
+     },
+     "beta_methods": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "changes"
+       ]
+      },
+      "description": "Methods in beta switched on for this key."
+     }
+    }
+   },
+   "Error": {
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "properties": {
+     "error": {
+      "type": "object",
+      "required": [
+       "code",
+       "message"
+      ],
+      "properties": {
+       "code": {
+        "type": "string",
+        "description": "Stable, use it in your program. The message is for people and can change.\n\n| HTTP | Codes |\n| --- | --- |\n| 400 | `filter_required`, `bad_parameter`, `unknown_parameter`, `bad_cursor`, `cursor_expired`, `not_available` |\n| 401 | `unauthorized` |\n| 402 | `out_of_credits` |\n| 403 | `country_not_enabled`, `method_not_enabled` |\n| 404 | `not_found` |\n| 405 | `method_not_allowed` |\n| 429 | `rate_limited`, `monthly_limit` |\n| 503 | `paused`, `unavailable` |\n",
+        "enum": [
+         "filter_required",
+         "bad_parameter",
+         "unknown_parameter",
+         "bad_cursor",
+         "cursor_expired",
+         "not_available",
+         "unauthorized",
+         "out_of_credits",
+         "country_not_enabled",
+         "method_not_enabled",
+         "not_found",
+         "method_not_allowed",
+         "rate_limited",
+         "monthly_limit",
+         "paused",
+         "unavailable"
+        ]
+       },
+       "message": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "externalDocs": {
+  "description": "Documentation and access requests",
+  "url": "https://www.malls.com/api/"
+ }
+}
