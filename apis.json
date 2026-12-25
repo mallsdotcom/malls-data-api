@@ -34,7 +34,10 @@
         { "type": "RateLimits", "url": "https://www.malls.com/api/#credits" },
         { "type": "Pricing", "url": "https://www.malls.com/api/#credits" },
         { "type": "ErrorCodes", "url": "https://www.malls.com/api/#errors" },
-        { "type": "SignUp", "url": "https://www.malls.com/databases/#api-request" }
+        { "type": "SignUp", "url": "https://www.malls.com/databases/#api-request" },
+        { "type": "PostmanWorkspace", "url": "https://www.postman.com/mallscom-9319857/malls-com-data-api/overview" },
+        { "type": "GitHubRepository", "url": "https://github.com/mallsdotcom/malls-data-api" },
+        { "type": "X-SwaggerHub", "url": "https://app.swaggerhub.com/apis/malls/malls-data-api" }
       ],
       "contact": [{ "FN": "Malls.com", "email": "sales@malls.com", "url": "https://www.malls.com/api/" }]
     }
