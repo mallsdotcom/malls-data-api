@@ -4,7 +4,7 @@
   "title": "Malls.com Data API",
   "version": "1.0.0-beta.1",
   "summary": "Retail store addresses, mall tenants and store closures.",
-  "description": "**Status: beta, in development.** The methods below are the planned first version and can still change. The address `api.malls.com` does not answer yet. Pilot keys are issued on request: https://www.malls.com/api/#access\n\nThe API answers one main question: where does a brand have a store, and is that store still open. Mall profiles come with it as context.\n\n**What you can ask**\n- all stores of a brand in a country, state or city;\n- all tenants of a shopping center;\n- stores near a point, the closest first;\n- the profile of a center: address, type, class, GLA, operator, owner, hours;\n- store closures checked against a second source, with dates.\n\n**Coverage.** Stores inside shopping centers, confirmed within the last 90 days. Countries are switched on per key, after a check of what is held for the brands and places you need. Every query shows its number of records in `total_estimate`.\n\n**Prepaid credits.** You top up a balance and pay for the records you receive. No subscription and no one-time license fee. One store or closure costs one credit, a mall profile five. Brand and mall search, usage, empty answers and errors cost nothing. The same request on the same `snapshot_date` is charged once.\n\n**Limits.** 60 requests a minute, 100 records a page. A request for a whole country needs one more filter.\n\n**Use of the data.** Storage is allowed while the agreement is active. Resale and public redistribution need a written license.",
+  "description": "**Status: beta, in development.** The methods below are the planned first version and can still change. The address `api.malls.com` does not answer yet. Pilot keys are issued on request: https://www.malls.com/api/#access\n\nThe API answers retail questions: where a brand has its stores, which tenants a shopping center holds, what has closed and what is being built. It is built on the Malls.com database: 8,200+ shopping centers in 90+ countries and territories, 25,000+ brands and 230,000+ store records.\n\n**What you can ask**\n- all stores of a brand in a country, state or city;\n- all tenants of a shopping center;\n- stores near a point, the closest first;\n- the profile of a center: address, type, class, GLA, operator, owner, hours;\n- centers under construction and planned;\n- store closures checked against a second source, with dates and reasons.\n\n**Coverage.** Shopping centers and the stores in them, from international chains to local shops. Each store carries the date it was last confirmed, and `confirmed_since` returns only stores as fresh as you need. Countries are switched on per key, after a check of what is held for the brands and places you need. Every query shows its number of records in `total_estimate`.\n\n**Prepaid credits.** You top up a balance and pay for the records you receive. No subscription and no one-time license fee. One store or closure costs one credit, a mall profile five. Brand and mall search, usage, empty answers and errors cost nothing. The same request on the same `snapshot_date` is charged once.\n\n**Limits.** 60 requests a minute, 100 records a page. A request for a whole country needs one more filter. Brand and mall search is free up to 1,000 results a day (UTC), then it answers `search_limit` until the next day, while paid requests go on. A search you repeat on the same day counts once. A higher limit is possible on request, for example while you match your own list.\n\n**Use of the data.** Storage is allowed while the agreement is active. Resale and public redistribution need a written license.",
   "contact": {
    "name": "Malls.com",
    "url": "https://www.malls.com/api/",
@@ -134,6 +134,16 @@
        "format": "date"
       },
       "example": "2026-12-01"
+     },
+     {
+      "name": "confirmed_since",
+      "in": "query",
+      "description": "Only stores that an official source confirmed on or after this date. Without it, all stores we hold come back, each with its `last_confirmed` date.",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      },
+      "example": "2026-10-01"
      },
      {
       "$ref": "#/components/parameters/Limit"
@@ -267,7 +277,7 @@
     ],
     "operationId": "searchMalls",
     "summary": "Find a mall and its id",
-    "description": "Returns id, name and place only.",
+    "description": "Returns id, name, status and place. Free, up to a daily number of results: see `search_results_limit` in `/usage`.",
     "parameters": [
      {
       "$ref": "#/components/parameters/Country"
@@ -281,6 +291,21 @@
        "minLength": 3
       },
       "example": "galleria"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "open",
+        "under_construction",
+        "planned",
+        "any"
+       ],
+       "default": "open"
+      },
+      "description": "Open centers, centers under construction, planned ones or all of them."
      },
      {
       "$ref": "#/components/parameters/State"
@@ -319,7 +344,25 @@
           "data": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/MallRef"
+            "allOf": [
+             {
+              "$ref": "#/components/schemas/MallRef"
+             },
+             {
+              "type": "object",
+              "properties": {
+               "status": {
+                "type": "string",
+                "enum": [
+                 "open",
+                 "under_construction",
+                 "planned"
+                ],
+                "description": "Whether the center is open, under construction or planned."
+               }
+              }
+             }
+            ]
            }
           },
           "page": {
@@ -404,7 +447,7 @@
       "$ref": "#/components/responses/Unavailable"
      }
     },
-    "description": "Address, type, class, GLA, operator, owner, hours and the number of open stores. A field that is not known is null."
+    "description": "Address, status, type, class, GLA, operator, owner, hours and the number of open stores. A field that is not known is null."
    }
   },
   "/brands": {
@@ -414,7 +457,7 @@
     ],
     "operationId": "searchBrands",
     "summary": "Resolve a brand name to an id",
-    "description": "Spelling variants resolve to one brand. Chains of different countries that share a name stay separate.",
+    "description": "Spelling variants resolve to one brand. Chains of different countries that share a name stay separate. Free, up to a daily number of results: see `search_results_limit` in `/usage`.",
     "parameters": [
      {
       "name": "q",
@@ -785,7 +828,7 @@
     }
    },
    "RateLimited": {
-    "description": "Too many requests (`rate_limited`), or the monthly safety limit is reached (`monthly_limit`). Wait for the seconds in `Retry-After`",
+    "description": "Too many requests (`rate_limited`), the monthly safety limit is reached (`monthly_limit`), or the free search results of the day are used up (`search_limit`). Wait for the seconds in `Retry-After`",
     "headers": {
      "Retry-After": {
       "schema": {
@@ -1021,7 +1064,7 @@
        "string",
        "null"
       ],
-      "description": "For example Fashion, Beauty or F&B."
+      "description": "Category of the store, for example Fashion, Beauty or F&B."
      },
      "format": {
       "type": [
@@ -1108,17 +1151,21 @@
       "description": "First day in our records. Not an opening date."
      },
      "last_confirmed": {
-      "type": "string",
+      "type": [
+       "string",
+       "null"
+      ],
       "format": "date",
-      "description": "The last day the store was confirmed."
+      "description": "The last day an official source confirmed the store. Null when it came from another source."
      },
      "source_type": {
       "type": "string",
       "enum": [
        "mall_operator",
-       "brand"
+       "brand",
+       "editorial"
       ],
-      "description": "Who confirmed the store: the center or the brand. More values can be added."
+      "description": "Where the store comes from: the center, the brand, or the Malls.com editorial team. More values can be added."
      }
     },
     "example": {
@@ -1186,9 +1233,10 @@
       "type": "string",
       "enum": [
        "open",
-       "closed"
+       "under_construction",
+       "planned"
       ],
-      "description": "Whether the center is open."
+      "description": "Whether the center is open, under construction or planned."
      },
      "address": {
       "$ref": "#/components/schemas/Address"
@@ -1231,7 +1279,7 @@
        "integer",
        "null"
       ],
-      "description": "Year of the first opening."
+      "description": "Year of the first opening, or the planned year for a project."
      },
      "operator": {
       "type": [
@@ -1431,6 +1479,15 @@
       "type": "integer",
       "description": "Safety limit of the key."
      },
+     "search_results_today": {
+      "type": "integer",
+      "description": "Results of the free brand and mall search today, UTC."
+     },
+     "search_results_limit": {
+      "type": "integer",
+      "example": 1000,
+      "description": "Free search results a day for this key."
+     },
      "requests_per_minute": {
       "type": "integer",
       "description": "Requests a minute for this key."
@@ -1469,7 +1526,7 @@
       "properties": {
        "code": {
         "type": "string",
-        "description": "Stable, use it in your program. The message is for people and can change.\n\n| HTTP | Codes |\n| --- | --- |\n| 400 | `filter_required`, `bad_parameter`, `unknown_parameter`, `bad_cursor`, `cursor_expired`, `not_available` |\n| 401 | `unauthorized` |\n| 402 | `out_of_credits` |\n| 403 | `country_not_enabled`, `method_not_enabled` |\n| 404 | `not_found` |\n| 405 | `method_not_allowed` |\n| 429 | `rate_limited`, `monthly_limit` |\n| 503 | `paused`, `unavailable` |\n",
+        "description": "Stable, use it in your program. The message is for people and can change.\n\n| HTTP | Codes |\n| --- | --- |\n| 400 | `filter_required`, `bad_parameter`, `unknown_parameter`, `bad_cursor`, `cursor_expired`, `not_available` |\n| 401 | `unauthorized` |\n| 402 | `out_of_credits` |\n| 403 | `country_not_enabled`, `method_not_enabled` |\n| 404 | `not_found` |\n| 405 | `method_not_allowed` |\n| 429 | `rate_limited`, `monthly_limit`, `search_limit` |\n| 503 | `paused`, `unavailable` |\n",
         "enum": [
          "filter_required",
          "bad_parameter",
@@ -1485,6 +1542,7 @@
          "method_not_allowed",
          "rate_limited",
          "monthly_limit",
+         "search_limit",
          "paused",
          "unavailable"
         ]

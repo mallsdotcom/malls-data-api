@@ -1,6 +1,6 @@
 # Malls.com Data API
 
-Store addresses, shopping mall tenants, mall profiles and store closures as JSON.
+Store addresses, shopping mall tenants, mall profiles, new projects and store closures as JSON. Built on the Malls.com database: 8,200+ shopping centers in 90+ countries and territories, 25,000+ brands and 230,000+ store records.
 
 > **Beta, in development.** This repository describes the planned first version. The address `api.malls.com` does not answer yet, and details can still change. Pilot keys are issued on request: [request access](https://www.malls.com/databases/#api-request).
 
@@ -12,7 +12,8 @@ Store addresses, shopping mall tenants, mall profiles and store closures as JSON
 - all tenants of a shopping center, with floor and phone where held
 - stores within a radius of a point, the closest first
 - the profile of a center: address, type, class, GLA, operator, owner, hours
-- store closures, checked against a second source, with dates
+- centers under construction and planned
+- store closures, checked against a second source, with dates and reasons
 
 ## Example
 
