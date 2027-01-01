@@ -60,8 +60,14 @@ The store is invented and some fields are left out. All fields are in [`openapi.
 - [`openapi.json`](openapi.json): OpenAPI 3.1, a copy of https://www.malls.com/api/openapi.json
 - [`apis.json`](apis.json): the index that API directories read
 
+- [`docs/`](docs): a page for GitHub Pages with an open dataset, see below
+
+## Open dataset
+
+[`docs/`](docs) holds a small dataset that is separate from the API: which of 41 store brands share the same malls, in 71 large US malls, as of December 28, 2026. Two CSV files and a page with a searchable table. License: CC BY 4.0. Archived copy: [10.5281/zenodo.25768130](https://doi.org/10.5281/zenodo.25768130).
+
 ## Use of the data
 
-Prepaid credits, no subscription. Storage is allowed while the agreement is active. Resale and public redistribution need a written license. This repository holds the description of the API, not the data.
+Prepaid credits, no subscription. Storage is allowed while the agreement is active. Resale and public redistribution need a written license. Apart from the open dataset in `docs/`, this repository holds the description of the API, not the data.
 
 Questions: sales@malls.com
